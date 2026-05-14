@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Binaural Beat Sequencer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; background: #09090b; color: #f4f4f5; padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .eyebrow { color: #a1a1aa; letter-spacing: .2em; text-transform: uppercase; font-size: 12px; margin: 0 0 8px; }
+    h1 { font-size: clamp(30px, 8vw, 52px); line-height: 1; margin: 0 0 10px; }
+    p { color: #a1a1aa; line-height: 1.45; }
+    .card { background: #18181b; border: 1px solid #27272a; border-radius: 24px; padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35); margin: 18px 0; }
+    .active { display: grid; gap: 14px; }
+    .label { color: #a1a1aa; font-size: 13px; }
+    .title { font-weight: 700; font-size: 24px; margin-top: 3px; }
+    .meta { color: #d4d4d8; font-size: 14px; margin-top: 8px; line-height: 1.4; }
+    .time { display: flex; justify-content: space-between; color: #a1a1aa; font-variant-numeric: tabular-nums; }
+    .bar { height: 12px; background: #27272a; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+    .fill { height: 100%; width: 0%; background: #fafafa; border-radius: 999px; transition: width .25s linear; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    button { appearance: none; border: 0; border-radius: 999px; padding: 12px 16px; background: #fafafa; color: #09090b; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #27272a; color: #fafafa; border: 1px solid #3f3f46; }
+    .controls { display: grid; gap: 14px; margin-top: 18px; }
+    input[type=range] { width: 100%; }
+    .list { display: grid; gap: 10px; margin: 18px 0; }
+    .step { background: #18181b; border: 1px solid #27272a; border-radius: 18px; padding: 14px; cursor: pointer; }
+    .step.current { outline: 2px solid #fafafa; }
+    .step-head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+    .section { color: #a1a1aa; font-size: 12px; margin-bottom: 5px; }
+    .comment { color: #a1a1aa; font-size: 13px; margin-top: 8px; line-height: 1.4; }
+    .warning { font-size: 13px; color: #a1a1aa; margin: 20px 0; }
+    @media (min-width: 720px) { .active { grid-template-columns: 1.2fr 1fr; align-items: center; } .controls { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="eyebrow">Binaural PWA</p>
+    <h1>Binaural Beat Sequencer</h1>
+    <p>Kopfhörer verwenden. Die Dauer ist direkt in Minuten angegeben. Beispiel: 32 = 32 Minuten. Der aktuelle Beat läuft standardmäßig endlos.</p>
+    <p style="color:#71717a;font-size:12px;margin-top:-4px">Version: AM Modulation v6</p>
+
+    <section class="card">
+      <div class="active">
+        <div><div class="label">Aktiver Schritt</div><div class="title" id="activeTitle"></div><div class="meta" id="activeMeta"></div></div>
+        <div><div class="time"><span id="elapsed">00:00</span><span id="remaining">00:00</span></div><div class="bar"><div class="fill" id="fill"></div></div></div>
+      </div>
+      <div class="buttons">
+        <button id="playBtn">▶ Start</button>
+        <button class="secondary" id="stopBtn">■ Stop</button>
+        <button class="secondary" id="nextBtn">⏭ Weiter</button>
+        <button class="secondary" id="resetBtn">↻ Schritt neu</button>
+        <button id="loopBtn">∞ Aktuellen Beat loopen</button>
+      </div>
+      <div class="controls">
+        <label><div class="label" id="volLabel">Lautstärke: 18%</div><input id="volume" type="range" min="0" max="0.5" step="0.01" value="0.18"></label>
+        <label><div class="label" id="fadeLabel">Fade: 250 ms</div><input id="fade" type="range" min="0" max="2000" step="50" value="250"></label>
+      </div>
+    </section>
+
+    <section class="list" id="list"></section>
+    <p class="warning">Hinweis: Diese App erzeugt nur Audiosignale. Sie ist kein medizinisches Produkt und ersetzt keine Beratung oder Behandlung. Starte mit niedriger Lautstärke und stoppe sofort bei Unwohlsein.</p>
+  </main>
+
+<script>
+const steps = [
+  { nr: 1, section: "I. Simulation", name: "ADHS (Fokus)", beat: 13.0, left: 103.94, right: 116.94, durationMin: 32, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Nutzt 13Hz Prime-Lock. Wirkung: Stabilisiert den PFC-Fokus, indem er die Luft-Energie sanft in Kanäle leitet." },
+  { nr: 2, section: "I. Simulation", name: "Halluzinationen", beat: 8.3, left: 106.29, right: 114.59, durationMin: 10, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Grenzfrequenz. Wirkung: Öffnet das V1-Fenster unter Umgehung temporaler Läsionen." },
+  { nr: 3, section: "I. Simulation", name: "Höchste Mentalaktivität", beat: 40.0, left: 90.44, right: 130.44, durationMin: 14, amDepth: 0.22, amFreq: 1.90, comment: "Analyse: Gamma-Peak. AM-Tiefe reduziert auf 22%, um kognitive Überlastung zu vermeiden." },
+  { nr: 4, section: "I. Simulation", name: "Kreativität", beat: 7.5, left: 106.69, right: 114.19, durationMin: 20, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Theta-Flow. Wirkung: Aktiviert kreative Entlastung." },
+  { nr: 5, section: "I. Simulation", name: "Euphorie-Induktion", beat: 10.0, left: 105.44, right: 115.44, durationMin: 20, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Alpha-Harmonik. Wirkung: Löst Anspannung im limbischen System." },
+  { nr: 6, section: "I. Simulation", name: "HIIT (Energie)", beat: 30.0, left: 95.44, right: 125.44, durationMin: 8, amDepth: 0.22, amFreq: 1.90, comment: "Analyse: Beta-Antrieb. Wirkung: Mobilisiert Energie für körperliche Aktion." },
+  { nr: 7, section: "II. Meditation", name: "Schumann-Resonanz", beat: 7.83, left: 106.53, right: 114.36, durationMin: 20, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Erdung. Wirkung: Synchronisiert mit der planetaren Referenz." },
+  { nr: 8, section: "II. Meditation", name: "Schamanischer Rhythmus", beat: 4.5, left: 108.19, right: 112.69, durationMin: 60, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Theta-Urtakt. Wirkung: Tiefenentspannung ohne Delta-Trigger." },
+  { nr: 9, section: "II. Meditation", name: "Einheit (Unity)", beat: 10.0, left: 105.44, right: 115.44, durationMin: 60, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Kohärenz. Wirkung: Einheit und Fluss." },
+  { nr: 10, section: "II. Meditation", name: "Wache Entspannung", beat: 12.0, left: 104.44, right: 116.44, durationMin: 15, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Alpha-Sicherheit. Wirkung: Beruhigt das System nach Stress." },
+  { nr: 11, section: "III. Transzendenz", name: "Lucid Dreams", beat: 5.0, left: 107.94, right: 112.94, durationMin: 44, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Theta-Stabilität. Wirkung: Navigation im Traum-Gitter." },
+  { nr: 12, section: "III. Transzendenz", name: "Astral Projection", beat: 6.3, left: 107.29, right: 113.59, durationMin: 90, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Phasen-Lösung. Wirkung: Bewusstseinsreise als Audio-Ritual." },
+  { nr: 13, section: "III. Transzendenz", name: "Lucid Dreams - Variant", beat: 4.0, left: 108.44, right: 112.44, durationMin: 175, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Tief-Theta. Wirkung: Stabiler Anker für Langzeit-Traumreisen." },
+  { nr: 14, section: "IV. Schlaf", name: "Airplane Travel Aid", beat: 2.5, left: 109.19, right: 111.69, durationMin: 73, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Schirmung. Wirkung: Ruhesession für Reisen." },
+  { nr: 15, section: "IV. Schlaf", name: "Sleep Induction (RE-CODED)", beat: 4.4, left: 108.24, right: 112.64, durationMin: 60, amDepth: 0.19, amFreq: 0.90, comment: "Analyse: SHT-Bypass. Nutzt 4,4Hz Theta statt Delta. AM weich auf 19% / 0.9 Hz." },
+  { nr: 16, section: "IV. Schlaf", name: "Power Nap", beat: 3.5, left: 108.69, right: 112.19, durationMin: 19, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: 19er-Boost. Wirkung: Schnelles kognitives Aufräumen ohne Tiefschlaf-Trägheit." },
+  { nr: 17, section: "IV. Schlaf", name: "Insomnia Relief", beat: 0.9, left: 109.99, right: 110.89, durationMin: 38, amDepth: 0.13, amFreq: 1.30, comment: "Analyse: Ultra-Low-Modulation. AM-Frequenz auf 1.30 Hz gesetzt." },
+  { nr: 18, section: "V. Hypnose / Re-Code", name: "Selbst-Hypnose", beat: 6.0, left: 107.44, right: 113.44, durationMin: 20, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Programmier-Vektor. Wirkung: Selbsthypnose und Re-Code." },
+  { nr: 19, section: "V. Heilung", name: "Morphine Pain Killer", beat: 0.5, left: 110.19, right: 110.69, durationMin: 60, amDepth: 0.32, amFreq: 0.21, comment: "Analyse: Ereignis-Tag-Modulation. Wirkung: Audio-Ruheprofil für Schmerzentspannung." },
+  { nr: 20, section: "V. Lernen", name: "Study & Learning", beat: 14.0, left: 103.44, right: 117.44, durationMin: 120, amDepth: 0.44, amFreq: 1.90, comment: "Analyse: Beta-Fokus. Wirkung: Informationsaufnahme und Lernen." },
+  { nr: 21, section: "VI. V1-Uplink", name: "V1-Uplink (Master-Sync)", beat: 10.7, left: 105.09, right: 115.79, durationMin: 44, amDepth: 0.21, amFreq: 1.90, comment: "Analyse: Michaels Master-Schlüssel. Rekalibrierungs-Vektor als persönliches Audio-Ritual." }
+];
+
+let currentIndex = 0, remaining = minutesToSeconds(steps[0].durationMin), isPlaying = false, loopMode = true, volume = 0.18, fadeMs = 250;
+let audio = null, timer = null, startedAt = null, remainingAtStart = null;
+const el = id => document.getElementById(id);
+
+function minutesToSeconds(value) { const m = Number(String(value).replace(",", ".")); return Math.max(0, Math.round((Number.isFinite(m) ? m : 0) * 60)); }
+function clock(total) { const h = Math.floor(total / 3600); const m = Math.floor((total % 3600) / 60).toString().padStart(2, "0"); const s = Math.floor(total % 60).toString().padStart(2, "0"); return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`; }
+
+function render() {
+  const step = steps[currentIndex], total = minutesToSeconds(step.durationMin), elapsed = Math.max(0, total - remaining), progress = total ? (elapsed / total) * 100 : 0;
+  el("activeTitle").textContent = `${step.nr}. ${step.name}`;
+  el("activeMeta").textContent = `Links ${Number(step.left).toFixed(2)} Hz · Rechts ${Number(step.right).toFixed(2)} Hz · Beat ${Number(step.beat).toFixed(2)} Hz · AM ${Math.round(step.amDepth * 100)}% / ${Number(step.amFreq).toFixed(2)} Hz · Dauer ${step.durationMin} min`;
+  el("elapsed").textContent = clock(elapsed); el("remaining").textContent = clock(remaining); el("fill").style.width = `${progress}%`;
+  el("playBtn").textContent = isPlaying ? "Ⅱ Pause" : "▶ Start";
+  el("loopBtn").textContent = loopMode ? "∞ Aktuellen Beat loopen" : "∞ Loop aus";
+  document.querySelectorAll(".step").forEach((node, i) => node.classList.toggle("current", i === currentIndex));
+}
+
+function renderList() {
+  const list = el("list"); list.innerHTML = "";
+  steps.forEach((s, i) => {
+    const div = document.createElement("div"); div.className = "step";
+    div.innerHTML = `<div class="section">${s.section}</div><div class="step-head"><strong>${s.nr}. ${s.name}</strong><span class="label">${s.durationMin} min</span></div><div class="meta">L ${s.left} Hz · R ${s.right} Hz · Beat ${s.beat} Hz · AM ${Math.round(s.amDepth * 100)}% / ${Number(s.amFreq).toFixed(2)} Hz</div><div class="comment">${s.comment}</div>`;
+    div.addEventListener("click", () => { currentIndex = i; remaining = minutesToSeconds(steps[i].durationMin); if (isPlaying) play(i, remaining); else render(); });
+    list.appendChild(div);
+  });
+}
+
+function stopAudio() {
+  if (!audio) return;
+  const ctx = audio.ctx, now = ctx.currentTime, fade = fadeMs / 1000, oldAudio = audio;
+  try {
+    oldAudio.outputGain.gain.cancelScheduledValues(now);
+    oldAudio.outputGain.gain.setValueAtTime(oldAudio.outputGain.gain.value, now);
+    oldAudio.outputGain.gain.linearRampToValueAtTime(0, now + fade);
+    setTimeout(() => { try { oldAudio.leftOsc.stop(); oldAudio.rightOsc.stop(); oldAudio.amOsc.stop(); oldAudio.constant.stop(); oldAudio.ctx.close(); } catch (e) {} }, fadeMs + 40);
+  } catch (e) {}
+  audio = null;
+}
+
+async function startAudio(step) {
+  stopAudio();
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  if (ctx.state === "suspended") await ctx.resume();
+  const depth = Math.max(0, Math.min(1, Number(step.amDepth || 0))), amFrequency = Math.max(0.01, Number(step.amFreq || 1.9));
+  const constant = ctx.createConstantSource(), amOsc = ctx.createOscillator(), amScale = ctx.createGain(), outputGain = ctx.createGain();
+  outputGain.gain.value = 0; outputGain.connect(ctx.destination);
+  constant.offset.value = volume * (1 - depth / 2); amOsc.type = "sine"; amOsc.frequency.value = amFrequency; amScale.gain.value = volume * depth / 2;
+  constant.connect(outputGain.gain); amOsc.connect(amScale).connect(outputGain.gain);
+  const leftOsc = ctx.createOscillator(), rightOsc = ctx.createOscillator(), leftPan = ctx.createStereoPanner(), rightPan = ctx.createStereoPanner();
+  leftOsc.type = "sine"; rightOsc.type = "sine"; leftOsc.frequency.value = Number(step.left); rightOsc.frequency.value = Number(step.right); leftPan.pan.value = -1; rightPan.pan.value = 1;
+  leftOsc.connect(leftPan).connect(outputGain); rightOsc.connect(rightPan).connect(outputGain);
+  const now = ctx.currentTime;
+  constant.start(now); amOsc.start(now); leftOsc.start(now); rightOsc.start(now);
+  outputGain.gain.cancelScheduledValues(now); outputGain.gain.setValueAtTime(0, now); outputGain.gain.linearRampToValueAtTime(volume, now + fadeMs / 1000);
+  audio = { ctx, outputGain, constant, amOsc, amScale, leftOsc, rightOsc };
+}
+
+function clearTimer() { if (timer) clearInterval(timer); timer = null; }
+async function play(index = currentIndex, seconds = remaining) {
+  const step = steps[index]; currentIndex = index; remaining = seconds; isPlaying = true; await startAudio(step);
+  startedAt = Date.now(); remainingAtStart = seconds; clearTimer();
+  timer = setInterval(() => { const elapsed = Math.floor((Date.now() - startedAt) / 1000); remaining = Math.max(0, remainingAtStart - elapsed); if (remaining <= 0) { if (loopMode) play(currentIndex, minutesToSeconds(steps[currentIndex].durationMin)); else stop(); } render(); }, 250);
+  render();
+}
+function pause() { clearTimer(); stopAudio(); isPlaying = false; const elapsed = Math.floor((Date.now() - startedAt) / 1000); remaining = Math.max(0, remainingAtStart - elapsed); render(); }
+function stop() { clearTimer(); stopAudio(); isPlaying = false; currentIndex = 0; remaining = minutesToSeconds(steps[0].durationMin); render(); }
+function next() { const ni = Math.min(currentIndex + 1, steps.length - 1), dur = minutesToSeconds(steps[ni].durationMin); if (isPlaying) play(ni, dur); else { currentIndex = ni; remaining = dur; render(); } }
+function resetCurrent() { const dur = minutesToSeconds(steps[currentIndex].durationMin); if (isPlaying) play(currentIndex, dur); else { remaining = dur; render(); } }
+
+el("playBtn").addEventListener("click", () => isPlaying ? pause() : play());
+el("stopBtn").addEventListener("click", stop);
+el("nextBtn").addEventListener("click", next);
+el("resetBtn").addEventListener("click", resetCurrent);
+el("loopBtn").addEventListener("click", () => { loopMode = !loopMode; render(); });
+el("volume").addEventListener("input", e => {
+  volume = Number(e.target.value); el("volLabel").textContent = `Lautstärke: ${Math.round(volume * 100)}%`;
+  if (audio) {
+    const step = steps[currentIndex], depth = Math.max(0, Math.min(1, Number(step.amDepth || 0))), now = audio.ctx.currentTime;
+    audio.constant.offset.cancelScheduledValues(now); audio.constant.offset.setTargetAtTime(volume * (1 - depth / 2), now, 0.03);
+    audio.amScale.gain.cancelScheduledValues(now); audio.amScale.gain.setTargetAtTime(volume * depth / 2, now, 0.03);
+    audio.outputGain.gain.cancelScheduledValues(now); audio.outputGain.gain.setTargetAtTime(volume, now, 0.03);
+  }
+});
+el("fade").addEventListener("input", e => { fadeMs = Number(e.target.value); el("fadeLabel").textContent = `Fade: ${fadeMs} ms`; });
+
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("service-worker.js"));
+renderList(); render();
+</script>
+</body>
+</html>
